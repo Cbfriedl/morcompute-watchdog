@@ -41,9 +41,11 @@ RPCS = [r.strip() for r in os.environ.get(
 ).split(",") if r.strip()]
 NTFY_SERVER = os.environ.get("NTFY_SERVER", "https://ntfy.sh").rstrip("/")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "").strip()
-# Headroom only matters when it would run out within this many days at the
-# last 24 h earning rate; the percentage of stake is irrelevant.
-HEADROOM_OK_DAYS = float(os.environ.get("HEADROOM_OK_DAYS", "5"))
+# Headroom only matters when it would run out within this many days; the
+# percentage of stake is irrelevant. Operator 12-01: auto-restake on the box
+# stakes more below 1 day at the 10-day rate, so warn only within 1 day of
+# that (2 days). The workflow sets it; keep both in step with auto-restake.json.
+HEADROOM_OK_DAYS = float(os.environ.get("HEADROOM_OK_DAYS", "2"))
 TCP_TIMEOUT = float(os.environ.get("TCP_TIMEOUT", "12"))
 
 problems = []
@@ -211,9 +213,11 @@ def main():
         earned_hist = []
 
     # ---- headroom runway (warning only) -------------------------------
-    # Rate from the oldest sample at least 6 h old within the last ~24 h. A
-    # drop in earned means a new reward period, so samples before it are
-    # skipped. Too little history means no verdict, never an alert.
+    # Rate from the OLDEST sample at least 6 h old in the kept history (up to
+    # 8 days), close to the 10-day rate auto-restake uses. The old ~24 h
+    # window swung 2-3x with one buyer and pushed 119 false alarms (operator
+    # 12-01). A drop in earned means a new reward period, so samples before it
+    # are skipped. Too little history means no verdict, never an alert.
     if headroom_mor is not None:
         now_ts = int(time.time())
         base = None
@@ -221,7 +225,7 @@ def main():
             age = now_ts - e["t"]
             if e["mor"] > earned_mor + 0.01:
                 base = None
-            elif 6 * 3600 <= age <= 26 * 3600 and base is None:
+            elif 6 * 3600 <= age <= 8 * 86400 and base is None:
                 base = e
         if base:
             rate = (earned_mor - base["mor"]) * 86400 / (now_ts - base["t"])

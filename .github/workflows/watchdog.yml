@@ -52,7 +52,7 @@ jobs:
           PROVIDER_ADDRESS: ${{ vars.PROVIDER_ADDRESS }}
           PROVIDER_ENDPOINT: ${{ vars.PROVIDER_ENDPOINT }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          HEADROOM_OK_DAYS: "5"
+          HEADROOM_OK_DAYS: "2"   # auto-restake trigger (1 day) + 1 day, operator 12-01
           STATUS_FILE: status.json
         run: python3 watchdog/watchdog.py
 
